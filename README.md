@@ -10,74 +10,83 @@ Antes de usar o projeto, é necessário instalar as dependências via [Composer]
 composer require pereirapthiago/cnab240
 ```
 
-## Como utilizar
-```
+> A partir da versão atual, a API é baseada em **DTOs** (objetos), não mais em arrays associativos.
+> Os dados abaixo são meramente ilustrativos (fictícios).
+
+## Gerando uma remessa
+```php
 require __DIR__ . '/vendor/autoload.php';
 
+use Atlantic\Cnab240\Dtos\Remessa\DadosBancarioDto;
+use Atlantic\Cnab240\Dtos\Remessa\DadosEmpresaDto;
+use Atlantic\Cnab240\Dtos\Remessa\EmpresaDto;
+use Atlantic\Cnab240\Dtos\Remessa\TributoDto;
 use Atlantic\Cnab240\Factory\RemessaFactory;
 
-// Informações da empresa
-$dadosEmpresa = [
-    'Empresa' => [
-        'razaoSocial' => 'EMPRESA EXEMPLO DE SOLUCOES FICTICIA LTDA',
-        'cnpj' => '11222333000181',
-        'endereco' => 'RUA EXEMPLO CENTRAL',
-        'numero' => '100',
-        'bairro' => 'ICARAI',
-        'cep' => '01001000',
-        'complemento' => 'SALA COMERCIAL',
-        'cidade' => 'EXEMPLO',
-        'uf' => 'RJ'
-    ],
-    'DadosBancario' => [
-        'agencia' => '1234',
-        'conta' => '56789',
-        'digito' => '0',
-        'numero_doc_atribuido_empresa' => '987456',
-    ],
-];
+// Dados da empresa e da conta debitada
+$dadosEmpresa = new DadosEmpresaDto(
+    empresa: new EmpresaDto(
+        razaoSocial: 'EMPRESA EXEMPLO LTDA',
+        cnpj: '11222333000181',
+        endereco: 'RUA EXEMPLO',
+        numero: '100',
+        bairro: 'CENTRO',
+        cep: '01001000',
+        complemento: 'SALA 1',
+        cidade: 'SAO PAULO',
+        uf: 'SP',
+    ),
+    // Bradesco usa digitoAgencia/digitoConta/codigoConvenioBanco; o Itaú usa apenas agencia/conta/digito
+    dadosBancario: new DadosBancarioDto(
+        agencia: '1234',
+        conta: '56789',
+        digito: '0',
+    ),
+);
 
-// Informações do lote de tributos
+$numeroArquivo = 1;
+
+// Tributos do lote. Valores monetários em CENTAVOS (ex.: 250050 = R$ 2.500,50)
 $dadosLote = [
-    [
-        'identificacao_tributo' => '02', // DARF 
-        'codigo_receita' => '0190', // Código carne leão
-        'tipo_inscricao' => '1', // 1 CPF | 2 CNPJ
-        'cpf' => str_pad('11122233396', 14, '0', STR_PAD_RIGHT),
-        'periodo_apuracao' => '30062024', // DDMMYYYY
-        'referencia' => '01A', // Número de referência
-        'valor_principal' => '250050', // Tamanho 12 e 2 decimal (Ex: 250050 = 2500.50)
-        'valor_juros' => '0', // Tamanho 12 e 2 decimal
-        'valor_total' => '0', // Tamanho 12 e 2 decimal
-        'data_vencimento' => '30082024', // DDMMYYYY
-        'data_pagamento' => '30092024',  // DDMMYYYY
-        'contribuinte' => 'MARIA DA SILVA' // Nome + Sobrenome
-    ],
-    [
-        'identificacao_tributo' => '02', // DARF
-        'codigo_receita' => '0190', // Código carne leão
-        'tipo_inscricao' => '1', // 1 CPF | 2 CNPJ
-        'cpf' => str_pad('22233344458', 14, '0', STR_PAD_RIGHT),
-        'periodo_apuracao' => '30062024', // DDMMYYYY
-        'referencia' => '02A', // Número de referência
-        'valor_principal' => '350080', // Tamanho 12 e 2 decimal (Ex: 350080 = 3500.80)
-        'valor_juros' => '0', // Tamanho 12 e 2 decimal
-        'valor_total' => '0', // Tamanho 12 e 2 decimal
-        'data_vencimento' => '30082024', // DDMMYYYY
-        'data_pagamento' => '30092024',  // DDMMYYYY
-        'contribuinte' => 'PEDRO SANTOS' // Nome + Sobrenome
-    ]
+    new TributoDto(
+        cpf: '11122233396',
+        contribuinte: 'FULANO DE TAL',
+        periodoApuracao: '30062024',   // DDMMYYYY
+        dataVencimento: '30082024',
+        dataPagamento: '30092024',
+        valorPrincipal: 250050,
+        valorTotal: 250050,
+        codigoReceita: '0190',
+        tipoInscricao: '1',            // 1 = CPF | 2 = CNPJ
+        referencia: '01A',
+    ),
 ];
 
-// Criação da remessa para o banco Itaú
+// 'itau' ou 'bradesco'
 $fabrica = RemessaFactory::create('itau');
-$file = $fabrica->generateFile($dadosEmpresa, $dadosLote);
+$file = $fabrica->generateFile($dadosEmpresa, $numeroArquivo, $dadosLote);
 
-// Salvando o arquivo gerado
 file_put_contents('CNAB2401.rem', $file);
-
-// Exibindo o conteúdo gerado
-echo '<pre>';
-echo $file;
-echo '</pre>';
 ```
+
+## Lendo um arquivo de retorno (.ret)
+```php
+use Atlantic\Cnab240\Factory\RemessaReaderFactory;
+
+$retorno = RemessaReaderFactory::create('bradesco')->ler('arquivo.ret');
+
+echo $retorno->tipoArquivo;                 // 'retorno'
+echo $retorno->empresa->nome;
+foreach ($retorno->pagamentos as $p) {
+    echo $p->contribuinte;
+    echo $p->numeroAtribuidoEmpresa;        // nº do documento atribuído pela empresa
+    echo $p->valorPagamento;                // em reais (float)
+    echo $p->status;                        // efetivado | agendado | rejeitado | cancelado | excluido
+    echo $p->primeiraOcorrencia()?->descricao;
+}
+
+$retorno->pagamentosComSucesso();
+$retorno->pagamentosRejeitados();
+```
+
+Exemplos completos e executáveis em [`exemplo/`](exemplo/).

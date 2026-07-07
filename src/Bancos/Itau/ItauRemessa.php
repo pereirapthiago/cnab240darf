@@ -1,15 +1,18 @@
 <?php
+declare(strict_types=1);
 
 namespace Atlantic\Cnab240\Bancos\Itau;
 
+use Atlantic\Cnab240\Dtos\Remessa\DadosEmpresaDto;
+use Atlantic\Cnab240\Dtos\Remessa\TributoDto;
 use Atlantic\Cnab240\GeradorArquivo\RemessaAbstract;
 use Atlantic\Cnab240\Layouts\ItauLayout;
 
 class ItauRemessa extends RemessaAbstract
 {
-    private array $dadosEmpresa;
-    private $dataGeracao;
-    private $horaGeracao;
+    private DadosEmpresaDto $dadosEmpresa;
+    private string $dataGeracao;
+    private string $horaGeracao;
 
     public function __construct()
     {
@@ -18,13 +21,13 @@ class ItauRemessa extends RemessaAbstract
     }
 
     /**
-     * Geradar do header do arquivo
-     *
-     * @param array $data
-     * return string
+     * Gerador do header do arquivo.
      */
     private function generateHeaderArquivo(): string
     {
+        $empresa = $this->dadosEmpresa->empresa;
+        $banco   = $this->dadosEmpresa->dadosBancario;
+
         $dadosHeaderArquivo = [
             'codigo_banco' => '341',
             'tipo_registro' => '0',
@@ -33,22 +36,24 @@ class ItauRemessa extends RemessaAbstract
             'nome_banco' => 'ITAU',
             'arquivo_codigo' => '1',
             'lote_servico' => '0000',
-            'cnpj' => $this->dadosEmpresa['Empresa']['cnpj'],
-            'agencia' => $this->dadosEmpresa['DadosBancario']['agencia'],
-            'conta' => $this->dadosEmpresa['DadosBancario']['conta'],
-            'nome_empresa' => $this->dadosEmpresa['Empresa']['razaoSocial'],
+            'cnpj' => $empresa->cnpj,
+            'agencia' => $banco->agencia,
+            'conta' => $banco->conta,
+            'nome_empresa' => $empresa->razaoSocial,
             'data_geracao' => $this->dataGeracao,
             'hora_geracao' => $this->horaGeracao,
         ];
         return $this->generateLinha(ItauLayout::getHeaderArquivoLayout(), $dadosHeaderArquivo);
     }
 
-
     /**
-     * Gerador de header do lote
+     * Gerador do header do lote.
      */
     private function genareteHeaderLote(): string
     {
+        $empresa = $this->dadosEmpresa->empresa;
+        $banco   = $this->dadosEmpresa->dadosBancario;
+
         $dadosHeaderLote = [
             'codigo_banco' => '341',
             'codigo_lote' => '0001',
@@ -59,22 +64,22 @@ class ItauRemessa extends RemessaAbstract
             'layout_lote' => '030',
             'complemento_registro' => '',
             'tipo_inscricao' => '2',
-            'cnpj_cpf' => $this->dadosEmpresa['Empresa']['cnpj'],
+            'cnpj_cpf' => $empresa->cnpj,
             'complemento_registro2' => '',
-            'agencia' => $this->dadosEmpresa['DadosBancario']['agencia'],
+            'agencia' => $banco->agencia,
             'complemento_registro3' => '',
-            'conta' => $this->dadosEmpresa['DadosBancario']['conta'],
+            'conta' => $banco->conta,
             'complemento_registro4' => '',
-            'dac' => $this->dadosEmpresa['DadosBancario']['digito'],
-            'nome_empresa' => $this->dadosEmpresa['Empresa']['razaoSocial'],
+            'dac' => $banco->digito,
+            'nome_empresa' => $empresa->razaoSocial,
             'finalidade_lote' => '',
             'historico_cc' => '',
-            'endereco_empresa' => $this->dadosEmpresa['Empresa']['endereco'],
-            'numero_empresa' => $this->dadosEmpresa['Empresa']['numero'],
-            'complemento_empresa' => $this->dadosEmpresa['Empresa']['complemento'],
-            'cidade_empresa' => $this->dadosEmpresa['Empresa']['cidade'],
-            'cep_empresa' => $this->dadosEmpresa['Empresa']['cep'],
-            'estado' => $this->dadosEmpresa['Empresa']['uf'],
+            'endereco_empresa' => $empresa->endereco,
+            'numero_empresa' => $empresa->numero,
+            'complemento_empresa' => $empresa->complemento,
+            'cidade_empresa' => $empresa->cidade,
+            'cep_empresa' => $empresa->cep,
+            'estado' => $empresa->uf,
             'complemento_registro5' => '',
             'codigo_ocorrencia' => ''
         ];
@@ -82,44 +87,51 @@ class ItauRemessa extends RemessaAbstract
     }
 
     /**
-     * Geradar da linha do lote
-     *
-     * @param array $data
-     * return string
+     * Gerador da linha do lote (Segmento N / DARF).
      */
-    private function generateLote(array $data, int $numeroLinha): string
+    private function generateLote(TributoDto $tributo, int $numeroLinha): string
     {
-        $dadosFixos = [
+        $dadosLote = [
             'codigo_banco' => '341',
             'codigo_lote' => '0001',
             'tipo_registro' => '3',
-            'numero_registro' => str_pad($numeroLinha, 5, '0', STR_PAD_LEFT),
+            'numero_registro' => str_pad((string) $numeroLinha, 5, '0', STR_PAD_LEFT),
             'codigo_segmento' => 'N',
             'tipo_movimento' => '000',
+            'identificacao_tributo' => $tributo->identificacaoTributo,
+            'codigo_receita' => $tributo->codigoReceita,
+            'tipo_inscricao' => $tributo->tipoInscricao,
+            'cpf' => $tributo->cpf,
+            'periodo_apuracao' => $tributo->periodoApuracao,
+            'referencia' => $tributo->referencia,
+            'valor_principal' => $tributo->valorPrincipal,
+            'valor_multa' => $tributo->valorMulta,
+            'valor_juros' => $tributo->valorJuros,
+            'valor_total' => $tributo->valorTotal,
+            'data_vencimento' => $tributo->dataVencimento,
+            'data_pagamento' => $tributo->dataPagamento,
+            'contribuinte' => $tributo->contribuinte,
+            'numero_doc_atribuido_empresa' => $tributo->numeroAtribuidoEmpresa,
             'codigo_ocorrencia' => ''
         ];
-        $dadosLote = array_merge($dadosFixos, $data);
         return $this->generateLinha(ItauLayout::getLoteLayout(), $dadosLote);
     }
 
     /**
-     * Geradar do trailer do Lote
+     * Gerador do trailer do lote.
      *
-     * @param array $dadosLote
-     * return string
+     * @param TributoDto[] $dadosLote
      */
     private function generateTrailerLote(array $dadosLote): string
     {
-        $valorTotal = array_reduce($dadosLote, function ($carry, $item) {
-            return $carry += $item['valor_total'];
-        }, 0);
+        $valorTotal = array_reduce($dadosLote, fn ($carry, TributoDto $item) => $carry + $item->valorTotal, 0);
 
         $dadosTrailerLote = [
             'codigo_banco' => '341',
             'codigo_lote' => '0001',
             'tipo_registro' => '5',
             'complemento_registro' => '',
-            'quantidade_registros' => count($dadosLote),
+            'quantidade_registros' => count($dadosLote) + 2,
             'valor_total' => $valorTotal,
             'total_outras_ent' => '',
             'total_valores_multa_mora' => '',
@@ -131,10 +143,7 @@ class ItauRemessa extends RemessaAbstract
     }
 
     /**
-     * Geradar do trailer do arquivo
-     *
-     * @param array $data
-     * return string
+     * Gerador do trailer do arquivo.
      */
     private function generateTrailerArquivo(int $qtdLotes, int $qtdRegistros): string
     {
@@ -145,20 +154,17 @@ class ItauRemessa extends RemessaAbstract
             'complemento_registro' => '',
             'quantidade_lotes' => $qtdLotes,
             'quantidade_registros' => $qtdRegistros,
-            'complemento_registro' => '',
+            'complemento_registro2' => '',
         ];
         return $this->generateLinha(ItauLayout::getTrailerArquivoLayout(), $dadosTrailerArquivo);
     }
 
-
     /**
-     * Gerar o arquivo completo
+     * Gera o arquivo de remessa completo.
      *
-     * @param array $dadosEmpresa
-     * @param array $dadosLotes
-     * @return string
+     * @param TributoDto[] $dadosLotes
      */
-    public function generateFile(array $dadosEmpresa, array $dadosLotes): string
+    public function generateFile(DadosEmpresaDto $dadosEmpresa, int $numeroArquivo, array $dadosLotes): string
     {
         $this->dadosEmpresa = $dadosEmpresa;
 
@@ -171,7 +177,7 @@ class ItauRemessa extends RemessaAbstract
             $l .= $this->generateLote($lote, $totalRegistros) . PHP_EOL;
         }
         $trailerLote = $this->generateTrailerLote($dadosLotes);
-        $trailerArquivo = $this->generateTrailerArquivo(1, $totalRegistros);
+        $trailerArquivo = $this->generateTrailerArquivo(1, $totalRegistros + 4);
 
         $arquivo = $headerArquivo . PHP_EOL;
         $arquivo .= $headerLote . PHP_EOL;
@@ -179,7 +185,7 @@ class ItauRemessa extends RemessaAbstract
         $arquivo .= $trailerLote . PHP_EOL;
         $arquivo .= $trailerArquivo . PHP_EOL;
 
-        // Trasnforma em windows CRLF
+        // Transforma em quebras de linha Windows (CRLF)
         return $this->transformaWindowFile($arquivo);
     }
 }

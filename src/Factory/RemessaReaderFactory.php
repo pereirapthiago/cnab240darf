@@ -2,10 +2,8 @@
 
 namespace Atlantic\Cnab240\Factory;
 
-namespace Atlantic\Cnab240\Factory;
-
-use Atlantic\Cnab240\Bancos\Bradesco\BradescoRemessaReader;
-use Atlantic\Cnab240\Bancos\Itau\ItauRemessaReader;
+use Atlantic\Cnab240\Bancos\Bradesco\BradescoRetornoReader;
+use Atlantic\Cnab240\Bancos\Itau\ItauRetornoReader;
 use Atlantic\Cnab240\Interfaces\RemessaReaderInterface;
 
 
@@ -14,18 +12,14 @@ class RemessaReaderFactory
     /**
      * @param string $bank
      * @return RemessaReaderInterface
-     * @throws \Exception
+     * @throws \InvalidArgumentException
      */
     public static function create(string $bank): RemessaReaderInterface
     {
-        switch ($bank) {
-            case 'itau':
-                return new ItauRemessaReader();
-            case 'bradesco':
-                return new BradescoRemessaReader();
-            default:
-                throw new \Exception("Banco não suportado.");
-        }
+        return match ($bank) {
+            'itau'     => new ItauRetornoReader(),
+            'bradesco' => new BradescoRetornoReader(),
+            default    => throw new \InvalidArgumentException("Banco não suportado: {$bank}"),
+        };
     }
-
 }

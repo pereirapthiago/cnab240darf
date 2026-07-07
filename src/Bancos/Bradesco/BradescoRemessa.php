@@ -3,15 +3,17 @@ declare(strict_types=1);
 
 namespace Atlantic\Cnab240\Bancos\Bradesco;
 
+use Atlantic\Cnab240\Dtos\Remessa\DadosEmpresaDto;
+use Atlantic\Cnab240\Dtos\Remessa\TributoDto;
 use Atlantic\Cnab240\GeradorArquivo\RemessaAbstract;
 use Atlantic\Cnab240\Layouts\BradescoLayout;
 
 
 class BradescoRemessa extends RemessaAbstract
 {
-    private array $dadosEmpresa;
-    private $dataGeracao;
-    private $horaGeracao;
+    private DadosEmpresaDto $dadosEmpresa;
+    private string $dataGeracao;
+    private string $horaGeracao;
 
     private $dadosBanco = [
         'codigo_banco' => '237',
@@ -35,18 +37,21 @@ class BradescoRemessa extends RemessaAbstract
      */
     private function generateHeaderArquivo(int $numeroArquivo): string
     {
+        $empresa = $this->dadosEmpresa->empresa;
+        $banco   = $this->dadosEmpresa->dadosBancario;
+
         $dadosHeaderArquivo = [
             'codigo_banco' => $this->dadosBanco['codigo_banco'],
             'lote_servico' => '0000',
             'tipo_registro' => '0',
             'tipo_inscricao' => '2',
-            'cnpj' => $this->dadosEmpresa['Empresa']['cnpj'],
-            'codigo_convenio_banco' => $this->dadosEmpresa['DadosBancario']['codigo_convenio_banco'],
-            'agencia' => $this->dadosEmpresa['DadosBancario']['agencia'],
-            'digito_agencia' => $this->dadosEmpresa['DadosBancario']['digito_agencia'],
-            'conta' => $this->dadosEmpresa['DadosBancario']['conta'],
-            'digito_conta' => $this->dadosEmpresa['DadosBancario']['digito_conta'],
-            'nome_empresa' => $this->dadosEmpresa['Empresa']['razaoSocial'],
+            'cnpj' => $empresa->cnpj,
+            'codigo_convenio_banco' => $banco->codigoConvenioBanco,
+            'agencia' => $banco->agencia,
+            'digito_agencia' => $banco->digitoAgencia,
+            'conta' => $banco->conta,
+            'digito_conta' => $banco->digitoConta,
+            'nome_empresa' => $empresa->razaoSocial,
             'nome_banco' => $this->dadosBanco['nome'],
             'arquivo_codigo' => '1',
             'data_geracao' => $this->dataGeracao,
@@ -65,6 +70,9 @@ class BradescoRemessa extends RemessaAbstract
      */
     private function genareteHeaderLote(): string
     {
+        $empresa = $this->dadosEmpresa->empresa;
+        $banco   = $this->dadosEmpresa->dadosBancario;
+
         $dadosHeaderLote = [
             'codigo_banco' => $this->dadosBanco['codigo_banco'],
             'codigo_lote' => '0001',
@@ -75,19 +83,19 @@ class BradescoRemessa extends RemessaAbstract
             'layout_lote' => '012',
             'complemento_registro' => '',
             'tipo_inscricao' => '2',
-            'cnpj_cpf' => $this->dadosEmpresa['Empresa']['cnpj'],
-            'codigo_convenio_banco' => $this->dadosEmpresa['DadosBancario']['codigo_convenio_banco'],
-            'agencia' => $this->dadosEmpresa['DadosBancario']['agencia'],
-            'digito_agencia' => $this->dadosEmpresa['DadosBancario']['digito_agencia'],
-            'conta' => $this->dadosEmpresa['DadosBancario']['conta'],
-            'digito_conta' => $this->dadosEmpresa['DadosBancario']['digito_conta'],
-            'nome_empresa' => $this->dadosEmpresa['Empresa']['razaoSocial'],
-            'endereco_empresa' => $this->dadosEmpresa['Empresa']['endereco'],
-            'numero_empresa' => $this->dadosEmpresa['Empresa']['numero'],
-            'complemento_empresa' => $this->dadosEmpresa['Empresa']['complemento'],
-            'cidade_empresa' => $this->dadosEmpresa['Empresa']['cidade'],
-            'cep_empresa' => $this->dadosEmpresa['Empresa']['cep'],
-            'estado' => $this->dadosEmpresa['Empresa']['uf'],
+            'cnpj_cpf' => $empresa->cnpj,
+            'codigo_convenio_banco' => $banco->codigoConvenioBanco,
+            'agencia' => $banco->agencia,
+            'digito_agencia' => $banco->digitoAgencia,
+            'conta' => $banco->conta,
+            'digito_conta' => $banco->digitoConta,
+            'nome_empresa' => $empresa->razaoSocial,
+            'endereco_empresa' => $empresa->endereco,
+            'numero_empresa' => $empresa->numero,
+            'complemento_empresa' => $empresa->complemento,
+            'cidade_empresa' => $empresa->cidade,
+            'cep_empresa' => $empresa->cep,
+            'estado' => $empresa->uf,
             'ind_forma_pag_compr' => '01',
         ];
         return $this->generateLinha(BradescoLayout::getHeaderLoteLyout(), $dadosHeaderLote);
@@ -99,9 +107,9 @@ class BradescoRemessa extends RemessaAbstract
      * @param array $data
      * return string
      */
-    private function generateLote(array $data, int $numeroLinha): string
+    private function generateLote(TributoDto $tributo, int $numeroLinha): string
     {
-        $dadosFixos = [
+        $dadosLote = [
             'codigo_banco' => $this->dadosBanco['codigo_banco'],
             'codigo_lote' => '0001',
             'tipo_registro' => '3',
@@ -109,30 +117,36 @@ class BradescoRemessa extends RemessaAbstract
             'codigo_segmento' => 'N',
             'tipo_movimento' => '0',
             'codigo_movimento' => '00',
+            'numero_atribuido_empresa' => $tributo->numeroAtribuidoEmpresa,
             'numero_atribuido_banco' => '',
-            'codigo_receita_tributo' => '0190',
+            'nome_contribuinte' => $tributo->contribuinte,
+            'data_pagamento' => $tributo->dataPagamento,
+            'valor_pagamento' => $tributo->valorTotal,
+            'codigo_receita_tributo' => $tributo->codigoReceita,
             'tipo_inscricao' => '02',
+            'cpf_contribuinte' => str_pad($tributo->cpf, 14, '0', STR_PAD_LEFT),
             'codigo_iden_tributo' => '16',
+            'periodo_apuracao' => $tributo->periodoApuracao,
+            'referencia' => $tributo->referencia,
+            'valor_principal' => $tributo->valorPrincipal,
+            'valor_multa' => $tributo->valorMulta,
+            'valor_juros' => $tributo->valorJuros,
+            'data_vencimento' => $tributo->dataVencimento,
             'uso_febraban' => '',
             'codigo_ocorrencias' => '',
         ];
 
-        $dadosLote = array_merge($dadosFixos, $data);
-        $dadosLote['cpf_contribuinte'] =  str_pad($dadosLote['cpf_contribuinte'], 14, '0', STR_PAD_LEFT);
         return $this->generateLinha(BradescoLayout::getLoteLayout(), $dadosLote);
     }
 
     /**
-     * Geradar do trailer do Lote
+     * Gerador do trailer do lote.
      *
-     * @param array $dadosLote
-     * return string
+     * @param TributoDto[] $dadosLote
      */
     private function generateTrailerLote(array $dadosLote): string
     {
-        $valorTotal = array_reduce($dadosLote, function ($carry, $item) {
-            return $carry += $item['valor_pagamento'];
-        }, 0);
+        $valorTotal = array_reduce($dadosLote, fn ($carry, TributoDto $item) => $carry + $item->valorTotal, 0);
 
         $dadosTrailerLote = [
             'codigo_banco' => $this->dadosBanco['codigo_banco'],
@@ -141,20 +155,13 @@ class BradescoRemessa extends RemessaAbstract
             'complemento_registro' => '',
             'quantidade_registros' => count($dadosLote) + 2,
             'valor_total' => $valorTotal,
-            'total_outras_ent' => '',
-            'total_valores_multa_mora' => '',
-            'total_valor_arrecadado' => '',
-            'complemento_registro2' => '',
             'codigo_ocorrencia' => '',
         ];
         return $this->generateLinha(BradescoLayout::getTrailerLoteLayout(), $dadosTrailerLote);
     }
 
     /**
-     * Geradar do trailer do arquivo
-     *
-     * @param array $data
-     * return string
+     * Gerador do trailer do arquivo.
      */
     private function generateTrailerArquivo(int $qtdLotes, int $qtdRegistros): string
     {
@@ -165,21 +172,17 @@ class BradescoRemessa extends RemessaAbstract
             'complemento_registro' => '',
             'quantidade_lotes' => $qtdLotes,
             'quantidade_registros' => $qtdRegistros,
-            'complemento_registro' => '',
         ];
         return $this->generateLinha(BradescoLayout::getTrailerArquivoLayout(), $dadosTrailerArquivo);
     }
 
 
     /**
-     * Gerar o arquivo completo
+     * Gera o arquivo de remessa completo.
      *
-     * @param array $dadosEmpresa
-     * @param int $numeroArquivo
-     * @param array $dadosLotes
-     * @return string
+     * @param TributoDto[] $dadosLotes
      */
-    public function generateFile(array $dadosEmpresa, int $numeroArquivo, array $dadosLotes): string
+    public function generateFile(DadosEmpresaDto $dadosEmpresa, int $numeroArquivo, array $dadosLotes): string
     {
         $this->dadosEmpresa = $dadosEmpresa;
 

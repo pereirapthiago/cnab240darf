@@ -46,3 +46,6 @@ nbproject/*
 # yarn
 yarn-debug.log
 yarn-error.log
+
+# Arquivos de retorno reais na raiz (dados sensiveis) — o fixture fake fica em exemplo/
+/*.ret

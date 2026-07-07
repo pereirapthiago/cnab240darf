@@ -34,3 +34,7 @@
 *.webm binary
 *.mp4 binary
 *.ogv binary
+
+# Arquivos CNAB240 de largura fixa — preservar bytes exatos (CRLF), nunca converter
+*.ret binary
+*.rem binary

@@ -15,13 +15,10 @@ class RemessaFactory {
      * @throws \Exception
      */
     public static function create(string $bank): RemessaInterface {
-        switch ($bank) {
-            case 'itau':
-                return new ItauRemessa();
-            case 'bradesco':
-                return new BradescoRemessa();
-            default:
-                throw new \Exception("Banco não suportado.");
-        }
+        return match ($bank) {
+            'itau'     => new ItauRemessa(),
+            'bradesco' => new BradescoRemessa(),
+            default    => throw new \InvalidArgumentException("Banco não suportado: {$bank}"),
+        };
     }
 }

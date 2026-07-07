@@ -28,7 +28,7 @@ abstract class RemessaAbstract implements RemessaInterface
 
             // Preenche de acordo com o tipo de campo
             if ($field['type'] === 'numeric') {
-                $paddedValue = str_pad($value, $field['length'], '0', STR_PAD_LEFT); // Zeros à esquerda para numéricos
+                $paddedValue = str_pad((string)$value, $field['length'], '0', STR_PAD_LEFT); // Zeros à esquerda para numéricos
             } else {
                 $value = UtilHelper::removerAcentuacao($value);
                 $paddedValue = str_pad($value, $field['length'], ' ', STR_PAD_RIGHT); // Espaços à direita para alfanuméricos
