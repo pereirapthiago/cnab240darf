@@ -49,3 +49,6 @@ yarn-error.log
 
 # Arquivos de retorno reais na raiz (dados sensiveis) — o fixture fake fica em exemplo/
 /*.ret
+
+# Claude Code — configuracoes locais da maquina (nao versionar)
+.claude/settings.local.json
