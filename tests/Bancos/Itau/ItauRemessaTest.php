@@ -38,18 +38,17 @@ class ItauRemessaTest extends TestCase
 
         $this->dadosLotes = [
             new TributoDto(
-                cpf: '11122233396',
                 contribuinte: 'FULANO DE TAL',
-                periodoApuracao: '30062024',
-                dataVencimento: '30062024',
-                dataPagamento: '30072024',
-                valorPrincipal: 250050,
-                valorTotal: 250050,
-                valorJuros: 0,
-                valorMulta: 0,
+                documento: '11122233396',
+                periodoApuracao: new DateTimeImmutable('2024-06-30'),
+                dataVencimento: new DateTimeImmutable('2024-06-30'),
+                dataPagamento: new DateTimeImmutable('2024-07-30'),
+                valorPrincipal: 2500.50,
+                valorTotal: 2500.50,
+                valorJuros: 0.0,
+                valorMulta: 0.0,
                 codigoReceita: '0190',
                 identificacaoTributo: '02',
-                tipoInscricao: '1',
                 referencia: '00000000000000001',
             ),
         ];

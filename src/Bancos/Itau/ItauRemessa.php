@@ -100,7 +100,7 @@ class ItauRemessa extends RemessaAbstract
             'tipo_movimento' => '000',
             'identificacao_tributo' => $tributo->identificacaoTributo,
             'codigo_receita' => $tributo->codigoReceita,
-            'tipo_inscricao' => $tributo->tipoInscricao,
+            'tipo_inscricao' => $tributo->tipoInscricao->value,
             'cpf' => $tributo->cpf,
             'periodo_apuracao' => $tributo->periodoApuracao,
             'referencia' => $tributo->referencia,

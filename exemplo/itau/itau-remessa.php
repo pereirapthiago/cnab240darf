@@ -32,31 +32,31 @@ $dadosEmpresa = new DadosEmpresaDto(
     ),
 );
 
-// Valores monetários em centavos. Ex.: 5000 = R$ 50,00
+// Valores monetários em reais (float). Ex.: 50.00 = R$ 50,00 (convertido para
+// centavos internamente). Datas como DateTimeInterface; o tipo de inscrição
+// (CPF/CNPJ) é deduzido pelo documento.
 $dadosLote = [
     new TributoDto(
-        cpf: str_pad('11122233396', 14, '0', STR_PAD_RIGHT),
         contribuinte: 'FULANO DE TAL',
-        periodoApuracao: '30082024',
-        dataVencimento: '30092024',
-        dataPagamento: '12092024',
-        valorPrincipal: 5000,
-        valorTotal: 5000,
+        documento: '11122233396',
+        periodoApuracao: new DateTimeImmutable('2024-08-30'),
+        dataVencimento: new DateTimeImmutable('2024-09-30'),
+        dataPagamento: new DateTimeImmutable('2024-09-12'),
+        valorPrincipal: 50.00,
+        valorTotal: 50.00,
         codigoReceita: '0190',
-        tipoInscricao: '1',
-        referencia: '01A',
+        referencia: '01',
     ),
     new TributoDto(
-        cpf: str_pad('22233344405', 14, '0', STR_PAD_RIGHT),
         contribuinte: 'CICLANO DE SOUZA',
-        periodoApuracao: '30082024',
-        dataVencimento: '30092024',
-        dataPagamento: '12092024',
-        valorPrincipal: 3500,
-        valorTotal: 3500,
+        documento: '22233344405',
+        periodoApuracao: new DateTimeImmutable('2024-08-30'),
+        dataVencimento: new DateTimeImmutable('2024-09-30'),
+        dataPagamento: new DateTimeImmutable('2024-09-12'),
+        valorPrincipal: 35.00,
+        valorTotal: 35.00,
         codigoReceita: '0190',
-        tipoInscricao: '1',
-        referencia: '02A',
+        referencia: '02',
     ),
 ];
 

@@ -136,15 +136,32 @@ abstract class RetornoReaderAbstract implements RemessaReaderInterface
     }
 
     /**
+     * Nome da classe helper que decodifica o campo de ocorrências do banco.
+     *
+     * Por padrão utiliza a tabela FEBRABAN G059 ({@see OcorrenciaBradescoHelper}).
+     * Bancos com codificação própria (ex.: Itaú) devem sobrescrever este método
+     * retornando o seu decodificador. O helper precisa expor a mesma API estática:
+     * `parseCampo()`, `statusConsolidado()` e as constantes `STATUS_*`.
+     *
+     * @return class-string
+     */
+    protected function ocorrenciaHelperClass(): string
+    {
+        return OcorrenciaBradescoHelper::class;
+    }
+
+    /**
      * Decodifica o campo de ocorrências (10 chars) em uma lista de OcorrenciaDto.
      *
      * @return OcorrenciaDto[]
      */
     protected function montarOcorrencias(string $campo): array
     {
+        $helper = $this->ocorrenciaHelperClass();
+
         return array_map(
             fn (array $o) => new OcorrenciaDto($o['codigo'], $o['descricao'], $o['status']),
-            OcorrenciaBradescoHelper::parseCampo($campo)
+            $helper::parseCampo($campo)
         );
     }
 
@@ -155,7 +172,9 @@ abstract class RetornoReaderAbstract implements RemessaReaderInterface
      */
     protected function statusConsolidado(array $ocorrencias): string
     {
-        return OcorrenciaBradescoHelper::statusConsolidado(
+        $helper = $this->ocorrenciaHelperClass();
+
+        return $helper::statusConsolidado(
             array_map(fn (OcorrenciaDto $o) => $o->status, $ocorrencias)
         );
     }
@@ -165,9 +184,11 @@ abstract class RetornoReaderAbstract implements RemessaReaderInterface
      */
     protected function ehSucesso(string $status): bool
     {
+        $helper = $this->ocorrenciaHelperClass();
+
         return in_array(
             $status,
-            [OcorrenciaBradescoHelper::STATUS_EFETIVADO, OcorrenciaBradescoHelper::STATUS_AGENDADO],
+            [$helper::STATUS_EFETIVADO, $helper::STATUS_AGENDADO],
             true
         );
     }

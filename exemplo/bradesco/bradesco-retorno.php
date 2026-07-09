@@ -10,7 +10,7 @@ use Atlantic\Cnab240\Bancos\Bradesco\BradescoRetornoReader;
  * Execute:  php exemplo/bradesco/bradesco-retorno.php
  */
 
-$retorno = (new BradescoRetornoReader())->ler(__DIR__ . '/retorno-exemplo.ret');
+$retorno = (new BradescoRetornoReader())->ler(__DIR__ . '/PI250606.ret');
 
 echo "Tipo de arquivo : {$retorno->tipoArquivo}</br>";
 echo "Empresa         : {$retorno->empresa->nome} (CNPJ {$retorno->empresa->cnpj})</br>";

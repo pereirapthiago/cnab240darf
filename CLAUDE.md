@@ -72,8 +72,13 @@ Both factories throw `\InvalidArgumentException` for unknown banks.
 - `EmpresaDto` — `razaoSocial, cnpj, endereco, numero, bairro, cep, complemento, cidade, uf`
 - `DadosBancarioDto` — `agencia, conta, digito` (Bradesco also: `digitoAgencia, digitoConta, codigoConvenioBanco`)
 
-**Input — `Dtos\Remessa\TributoDto[]`** as `$dadosLotes` (DARF). Monetary fields are **int cents**:
-`cpf, contribuinte, periodoApuracao (DDMMYYYY), dataVencimento, dataPagamento, valorPrincipal, valorTotal, valorJuros, valorMulta, codigoReceita, identificacaoTributo, tipoInscricao (1=CPF/2=CNPJ), referencia`
+**Input — `Dtos\Remessa\TributoDto[]`** as `$dadosLotes` (DARF). The constructor takes **domain-natural types and validates/converts internally** (fails on the first error with `Exceptions\ValidacaoException`):
+- Money enters as **reais (`float`, e.g. `2500.50`)** → stored as **int cents** (`valorPrincipal, valorTotal, valorJuros, valorMulta`).
+- Dates enter as **`DateTimeInterface`** → stored as `DDMMAAAA` strings (`periodoApuracao, dataVencimento, dataPagamento`).
+- `documento` (CPF/CNPJ, masked or not) → normalized digits in `cpf` + `tipoInscricao` (`Enums\TipoInscricao`) deduced by length via `ValueObjects\Documento`.
+- Plain strings: `contribuinte` (≤30), `codigoReceita` (≤4 digits), `identificacaoTributo` (2 digits, `02`=DARF), `referencia` (≤17), `numeroAtribuidoEmpresa` (≤20).
+
+Public properties expose the canonical form (int cents / `DDMMAAAA` / `TipoInscricao` enum) consumed by the bank generators. `TributoDto::fromArray()` keeps the legacy shape (**int cents + `DDMMAAAA` strings**) but routes through the same validation.
 
 **Output — `Dtos\Retorno\RetornoArquivoDto`** from `ler()`:
 `tipoArquivo`, `EmpresaDto`, `LoteDto`, `PagamentoDto[]`, `TotaisDto`. `PagamentoDto` carries values **in reais** (float), dates `DD/MM/AAAA`, `OcorrenciaDto[]`, `status` (efetivado/agendado/rejeitado/cancelado/excluido) and `sucesso` (bool). Helpers: `->pagamentosComSucesso()`, `->pagamentosRejeitados()`, `->ehRetorno()`.

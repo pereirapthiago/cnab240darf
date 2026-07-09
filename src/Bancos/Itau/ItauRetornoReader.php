@@ -7,6 +7,7 @@ use Atlantic\Cnab240\Dtos\Retorno\EmpresaDto;
 use Atlantic\Cnab240\Dtos\Retorno\LoteDto;
 use Atlantic\Cnab240\Dtos\Retorno\PagamentoDto;
 use Atlantic\Cnab240\Dtos\Retorno\TotaisDto;
+use Atlantic\Cnab240\Helpers\OcorrenciaItauHelper;
 use Atlantic\Cnab240\Layouts\ItauLayout;
 use Atlantic\Cnab240\Leitura\RetornoReaderAbstract;
 
@@ -15,14 +16,17 @@ use Atlantic\Cnab240\Leitura\RetornoReaderAbstract;
  * serviço de Pagamento de Tributos (Segmento N / DARF).
  *
  * Entrega uma estrutura de domínio ({@see \Atlantic\Cnab240\Dtos\Retorno\RetornoArquivoDto})
- * com valores em reais, datas DD/MM/AAAA e ocorrências decodificadas.
- *
- * Observação: a decodificação das ocorrências utiliza a tabela padrão FEBRABAN
- * ({@see \Atlantic\Cnab240\Helpers\OcorrenciaBradescoHelper}); alguns códigos
- * específicos do Itaú podem divergir.
+ * com valores em reais, datas DD/MM/AAAA e ocorrências decodificadas segundo a
+ * tabela própria do Itaú (NOTA 8 do manual técnico SISPAG CNAB240, maio/2022),
+ * via {@see OcorrenciaItauHelper}.
  */
 class ItauRetornoReader extends RetornoReaderAbstract
 {
+    protected function ocorrenciaHelperClass(): string
+    {
+        return OcorrenciaItauHelper::class;
+    }
+
     protected function montarEmpresa(): EmpresaDto
     {
         $ha = $this->extrair($this->linhaPorTipo('0'), ItauLayout::getHeaderArquivoLayout());

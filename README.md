@@ -46,19 +46,20 @@ $dadosEmpresa = new DadosEmpresaDto(
 
 $numeroArquivo = 1;
 
-// Tributos do lote. Valores monetários em CENTAVOS (ex.: 250050 = R$ 2.500,50)
+// Tributos do lote. Valores em REAIS (float); datas como DateTimeInterface.
+// A conversão para centavos/DDMMAAAA e o tipo de inscrição (CPF/CNPJ) são
+// tratados internamente. Dados inválidos lançam ValidacaoException na construção.
 $dadosLote = [
     new TributoDto(
-        cpf: '11122233396',
         contribuinte: 'FULANO DE TAL',
-        periodoApuracao: '30062024',   // DDMMYYYY
-        dataVencimento: '30082024',
-        dataPagamento: '30092024',
-        valorPrincipal: 250050,
-        valorTotal: 250050,
+        documento: '11122233396',                        // CPF/CNPJ (com ou sem máscara)
+        periodoApuracao: new DateTimeImmutable('2024-06-30'),
+        dataVencimento: new DateTimeImmutable('2024-08-30'),
+        dataPagamento: new DateTimeImmutable('2024-09-30'),
+        valorPrincipal: 2500.50,                          // R$ 2.500,50
+        valorTotal: 2500.50,
         codigoReceita: '0190',
-        tipoInscricao: '1',            // 1 = CPF | 2 = CNPJ
-        referencia: '01A',
+        referencia: '01',
     ),
 ];
 
