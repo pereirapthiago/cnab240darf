@@ -40,11 +40,11 @@ class EmpresaDtoTest extends TestCase
         $this->empresa(['razaoSocial' => '   ']);
     }
 
-    public function testRazaoSocialAcimaDoLimiteLancaExcecao(): void
+    public function testRazaoSocialAcimaDoLimiteEhTruncada(): void
     {
-        $this->expectException(ValidacaoException::class);
-        $this->expectExceptionMessage('razaoSocial');
-        $this->empresa(['razaoSocial' => str_repeat('A', 31)]);
+        $e = $this->empresa(['razaoSocial' => str_repeat('A', 41)]);
+
+        $this->assertSame(str_repeat('A', 30), $e->razaoSocial);
     }
 
     public function testDocumentoInvalidoLancaExcecao(): void
@@ -82,11 +82,35 @@ class EmpresaDtoTest extends TestCase
         $this->empresa(['uf' => 'S1']);
     }
 
-    public function testEnderecoAcimaDoLimiteLancaExcecao(): void
+    public function testCamposDeEnderecoAcimaDoLimiteSaoTruncados(): void
     {
-        $this->expectException(ValidacaoException::class);
-        $this->expectExceptionMessage('endereco');
-        $this->empresa(['endereco' => str_repeat('A', 31)]);
+        $e = $this->empresa([
+            'endereco'    => str_repeat('R', 40),
+            'numero'      => '1234567',
+            'complemento' => str_repeat('C', 20),
+            'cidade'      => str_repeat('S', 30),
+        ]);
+
+        $this->assertSame(str_repeat('R', 30), $e->endereco);
+        $this->assertSame('12345', $e->numero);
+        $this->assertSame(str_repeat('C', 15), $e->complemento);
+        $this->assertSame(str_repeat('S', 20), $e->cidade);
+    }
+
+    public function testTruncamentoNaoCortaCaractereAcentuadoAoMeio(): void
+    {
+        $e = $this->empresa(['cidade' => str_repeat('S', 19) . 'ÃÃ']);
+
+        $this->assertSame(20, mb_strlen($e->cidade));
+        $this->assertSame(str_repeat('S', 19) . 'Ã', $e->cidade);
+    }
+
+    public function testCamposDentroDoLimiteNaoSaoAlterados(): void
+    {
+        $e = $this->empresa(['endereco' => 'AV PAULISTA', 'cidade' => 'SAO PAULO']);
+
+        $this->assertSame('AV PAULISTA', $e->endereco);
+        $this->assertSame('SAO PAULO', $e->cidade);
     }
 
     public function testCamposOpcionaisVaziosSaoAceitos(): void

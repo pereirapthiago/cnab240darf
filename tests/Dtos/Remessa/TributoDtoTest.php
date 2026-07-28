@@ -86,10 +86,21 @@ class TributoDtoTest extends TestCase
         $this->tributo(['contribuinte' => '   ']);
     }
 
-    public function testContribuinteAcimaDoLimiteLancaExcecao(): void
+    public function testContribuinteAcimaDoLimiteEhTruncado(): void
     {
-        $this->expectException(ValidacaoException::class);
-        $this->tributo(['contribuinte' => str_repeat('A', 31)]);
+        $t = $this->tributo(['contribuinte' => str_repeat('A', 41)]);
+
+        $this->assertSame(str_repeat('A', 30), $t->contribuinte);
+    }
+
+    public function testTruncamentoDoContribuinteNaoCortaCaractereAcentuadoAoMeio(): void
+    {
+        // 'Á' ocupa 2 bytes em UTF-8: um substr() de bytes cortaria no meio e
+        // deixaria a string invalida para o iconv() da remocao de acentuacao.
+        $t = $this->tributo(['contribuinte' => str_repeat('A', 29) . 'ÁÁ']);
+
+        $this->assertSame(30, mb_strlen($t->contribuinte));
+        $this->assertSame(str_repeat('A', 29) . 'Á', $t->contribuinte);
     }
 
     public function testCodigoReceitaNaoNumericoLancaExcecao(): void

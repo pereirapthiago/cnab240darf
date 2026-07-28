@@ -50,6 +50,12 @@ $numeroArquivo = 1;
 // A conversão para centavos/DDMMAAAA e o tipo de inscrição (CPF/CNPJ) são
 // tratados internamente. Dados inválidos lançam ValidacaoException na construção.
 //
+// Campos de texto livre (razaoSocial, endereco, numero, complemento, cidade,
+// contribuinte) são truncados automaticamente no tamanho do layout — não é
+// preciso cortar antes de chamar as DTOs. Já identificadores (documento, CEP,
+// UF, agência, conta, referência) lançam exceção se excederem, pois cortá-los
+// produziria outro valor.
+//
 // ATENÇÃO: valorTotal deve ser exatamente valorPrincipal + valorJuros + valorMulta.
 // Se não fechar, a construção falha com ValidacaoException (o banco rejeitaria o
 // pagamento ou debitaria valor divergente das parcelas informadas).

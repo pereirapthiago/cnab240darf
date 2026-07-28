@@ -5,6 +5,7 @@ namespace Atlantic\Cnab240\Dtos\Remessa;
 
 use Atlantic\Cnab240\Enums\TipoInscricao;
 use Atlantic\Cnab240\Exceptions\ValidacaoException;
+use Atlantic\Cnab240\Helpers\UtilHelper;
 use Atlantic\Cnab240\ValueObjects\Documento;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -24,6 +25,8 @@ use DateTimeInterface;
  *    é deduzido automaticamente pelo tamanho.
  *  - O valor total precisa fechar com principal + juros + multa; caso contrário
  *    o arquivo seria gerado com o valor de pagamento divergente das parcelas.
+ *  - `contribuinte` é truncado em 30 caracteres (posições do layout), não
+ *    rejeitado: o corte do nome não altera o pagamento.
  *
  * Qualquer dado inválido lança {@see ValidacaoException} já na construção
  * (falha no primeiro erro encontrado), evitando a geração de um arquivo
@@ -34,7 +37,7 @@ use DateTimeInterface;
  */
 final readonly class TributoDto
 {
-    /** Nome do contribuinte (máx. 30 caracteres). */
+    /** Nome do contribuinte truncado em 30 caracteres. */
     public string $contribuinte;
 
     /** Somente dígitos: 11 (CPF) ou 14 (CNPJ). */
@@ -79,6 +82,9 @@ final readonly class TributoDto
     /** Maior valor representável no campo de 14 posições (centavos). */
     private const MAX_CENTAVOS = 99999999999999;
 
+    /** Posições disponíveis no layout para o nome do contribuinte. */
+    private const LIMITE_CONTRIBUINTE = 30;
+
     public function __construct(
         string $contribuinte,
         string $documento,
@@ -98,9 +104,7 @@ final readonly class TributoDto
         if ($contribuinte === '') {
             throw ValidacaoException::campo('contribuinte', 'não pode ser vazio');
         }
-        if (mb_strlen($contribuinte) > 30) {
-            throw ValidacaoException::campo('contribuinte', 'máximo de 30 caracteres');
-        }
+        $contribuinte = UtilHelper::truncar($contribuinte, self::LIMITE_CONTRIBUINTE);
 
         $documento = Documento::de($documento, 'cpf');
 

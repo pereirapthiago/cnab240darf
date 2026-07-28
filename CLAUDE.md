@@ -77,7 +77,9 @@ Both factories throw `\InvalidArgumentException` for unknown banks.
 - **`valorTotal` must equal `valorPrincipal + valorJuros + valorMulta`** — checked in int cents (exact, no float drift). A divergence throws `ValidacaoException` naming `valorTotal` and showing the parcels vs. the informed total.
 - Dates enter as **`DateTimeInterface`** → stored as `DDMMAAAA` strings (`periodoApuracao, dataVencimento, dataPagamento`).
 - `documento` (CPF/CNPJ, masked or not) → normalized digits in `cpf` + `tipoInscricao` (`Enums\TipoInscricao`) deduced by length via `ValueObjects\Documento`.
-- Plain strings: `contribuinte` (≤30), `codigoReceita` (≤4 digits), `identificacaoTributo` (2 digits, `02`=DARF), `referencia` (≤17), `numeroAtribuidoEmpresa` (≤20).
+- Plain strings: `contribuinte` (truncated to 30), `codigoReceita` (≤4 digits), `identificacaoTributo` (2 digits, `02`=DARF), `referencia` (≤17), `numeroAtribuidoEmpresa` (≤20).
+
+**Overflow policy — truncate vs. throw.** Free-text fields are **truncated** to the layout width in the DTO constructor via `UtilHelper::truncar()` (`mb_substr`, never cuts a multibyte char in half — a broken byte would make `removerAcentuacao()`'s `iconv` return `false` and blank the field): `EmpresaDto::LIMITES` (`razaoSocial` 30, `endereco` 30, `numero` 5, `complemento` 15, `cidade` 20) and `TributoDto::LIMITE_CONTRIBUINTE` (30). Identifiers and codes still **throw** `ValidacaoException` on overflow — truncating them would silently produce a *different* value: documento, `cep`, `uf`, `codigoReceita`, `identificacaoTributo`, `referencia`, `numeroAtribuidoEmpresa`, and all of `DadosBancarioDto` (agência, conta, dígitos, convênio). Money and date rules always throw.
 
 Public properties expose the canonical form (int cents / `DDMMAAAA` / `TipoInscricao` enum) consumed by the bank generators. `TributoDto::fromArray()` keeps the legacy shape (**int cents + `DDMMAAAA` strings**) but routes through the same validation.
 
@@ -89,6 +91,8 @@ Every DTO has `fromArray()` (input) / `toArray()` (output) for migrating legacy 
 ## Helpers
 
 `UtilHelper::removerAcentuacao(string $value): string` — strips accents via `iconv` + regex. Always called on alpha fields before padding. Numeric fields get `(string)` cast before `str_pad`.
+
+`UtilHelper::truncar(string $value, int $limite): string` — cuts a text field to the layout width with `mb_substr`. Used by the input DTOs; callers should **not** pre-truncate (the DTOs already do it).
 
 ## File Format
 

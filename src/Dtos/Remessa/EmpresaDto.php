@@ -5,6 +5,7 @@ namespace Atlantic\Cnab240\Dtos\Remessa;
 
 use Atlantic\Cnab240\Enums\TipoInscricao;
 use Atlantic\Cnab240\Exceptions\ValidacaoException;
+use Atlantic\Cnab240\Helpers\UtilHelper;
 use Atlantic\Cnab240\ValueObjects\Documento;
 
 /**
@@ -18,10 +19,29 @@ use Atlantic\Cnab240\ValueObjects\Documento;
  * (`razaoSocial` e o documento). Os demais são validados por formato somente
  * quando preenchidos, de modo a não rejeitar casos legítimos que variam de banco
  * para banco (ex.: campos de endereço).
+ *
+ * Campos de texto livre que excedem a posição do layout são **truncados**
+ * (ver {@see self::LIMITES}), não rejeitados: o corte não altera o pagamento e
+ * é o que o gerador sempre fez. Já documento, CEP e UF continuam lançando
+ * exceção — cortar um identificador o transformaria em outro dado.
  */
 final readonly class EmpresaDto
 {
-    /** Razão social (máx. 30 caracteres). */
+    /**
+     * Posições disponíveis no layout para cada campo de texto livre. Valores
+     * mais longos são truncados na construção.
+     *
+     * @var array<string, int>
+     */
+    private const LIMITES = [
+        'razaoSocial' => 30,
+        'endereco'    => 30,
+        'numero'      => 5,
+        'complemento' => 15,
+        'cidade'      => 20,
+    ];
+
+    /** Razão social truncada em 30 caracteres. */
     public string $razaoSocial;
 
     /** Somente dígitos: 11 (CPF) ou 14 (CNPJ) da conta debitada. */
@@ -30,10 +50,10 @@ final readonly class EmpresaDto
     /** Deduzido a partir do documento. */
     public TipoInscricao $tipoInscricao;
 
-    /** Logradouro (máx. 30 caracteres). */
+    /** Logradouro truncado em 30 caracteres. */
     public string $endereco;
 
-    /** Número do local (máx. 5 caracteres). */
+    /** Número do local truncado em 5 caracteres. */
     public string $numero;
 
     /** Bairro (não possui posição própria no layout; apenas cadastral). */
@@ -42,10 +62,10 @@ final readonly class EmpresaDto
     /** CEP: somente dígitos (8 posições) quando preenchido. */
     public string $cep;
 
-    /** Complemento do endereço (máx. 15 caracteres). */
+    /** Complemento do endereço truncado em 15 caracteres. */
     public string $complemento;
 
-    /** Cidade (máx. 20 caracteres). */
+    /** Cidade truncada em 20 caracteres. */
     public string $cidade;
 
     /** Sigla da UF (2 letras) quando preenchida. */
@@ -66,31 +86,8 @@ final readonly class EmpresaDto
         if ($razaoSocial === '') {
             throw ValidacaoException::campo('razaoSocial', 'não pode ser vazio');
         }
-        if (mb_strlen($razaoSocial) > 30) {
-            throw ValidacaoException::campo('razaoSocial', 'máximo de 30 caracteres');
-        }
 
         $documento = Documento::de($cnpj, 'cnpj');
-
-        $endereco = trim($endereco);
-        if (mb_strlen($endereco) > 30) {
-            throw ValidacaoException::campo('endereco', 'máximo de 30 caracteres');
-        }
-
-        $numero = trim($numero);
-        if (mb_strlen($numero) > 5) {
-            throw ValidacaoException::campo('numero', 'máximo de 5 caracteres');
-        }
-
-        $complemento = trim($complemento);
-        if (mb_strlen($complemento) > 15) {
-            throw ValidacaoException::campo('complemento', 'máximo de 15 caracteres');
-        }
-
-        $cidade = trim($cidade);
-        if (mb_strlen($cidade) > 20) {
-            throw ValidacaoException::campo('cidade', 'máximo de 20 caracteres');
-        }
 
         $cep = preg_replace('/\D/', '', trim($cep)) ?? '';
         if ($cep !== '' && strlen($cep) !== 8) {
@@ -102,16 +99,22 @@ final readonly class EmpresaDto
             throw ValidacaoException::campo('uf', 'deve conter 2 letras');
         }
 
-        $this->razaoSocial   = $razaoSocial;
+        $this->razaoSocial   = self::truncar($razaoSocial, 'razaoSocial');
         $this->cnpj          = $documento->numero;
         $this->tipoInscricao = $documento->tipoInscricao;
-        $this->endereco      = $endereco;
-        $this->numero        = $numero;
+        $this->endereco      = self::truncar($endereco, 'endereco');
+        $this->numero        = self::truncar($numero, 'numero');
         $this->bairro        = trim($bairro);
         $this->cep           = $cep;
-        $this->complemento   = $complemento;
-        $this->cidade        = $cidade;
+        $this->complemento   = self::truncar($complemento, 'complemento');
+        $this->cidade        = self::truncar($cidade, 'cidade');
         $this->uf            = $uf;
+    }
+
+    /** Corta o campo no limite do layout (ver {@see self::LIMITES}). */
+    private static function truncar(string $valor, string $campo): string
+    {
+        return UtilHelper::truncar(trim($valor), self::LIMITES[$campo]);
     }
 
     /**

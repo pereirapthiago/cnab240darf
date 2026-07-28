@@ -21,4 +21,21 @@ class UtilHelper
 
         return $texto;
     }
+
+    /**
+     * Corta um texto no limite de posições do campo do layout.
+     *
+     * Usa mb_substr (caracteres) e não substr (bytes) de propósito: cortar no
+     * meio de um caractere multibyte deixaria um byte inválido, e o
+     * iconv() de {@see self::removerAcentuacao()} devolve false para UTF-8
+     * inválido — o campo viraria string vazia no arquivo.
+     *
+     * Como a remoção de acentuação acontece depois, na montagem da linha, o
+     * corte aqui é por caractere; se algum acento traduzir para mais de um
+     * caractere ASCII, o substr final do RemessaAbstract garante o tamanho.
+     */
+    public static function truncar(string $valor, int $limite): string
+    {
+        return mb_substr($valor, 0, $limite);
+    }
 }
