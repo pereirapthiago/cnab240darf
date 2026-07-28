@@ -22,6 +22,8 @@ use DateTimeInterface;
  *    DDMMAAAA.
  *  - O documento (CPF/CNPJ) entra cru (com ou sem máscara); o tipo de inscrição
  *    é deduzido automaticamente pelo tamanho.
+ *  - O valor total precisa fechar com principal + juros + multa; caso contrário
+ *    o arquivo seria gerado com o valor de pagamento divergente das parcelas.
  *
  * Qualquer dado inválido lança {@see ValidacaoException} já na construção
  * (falha no primeiro erro encontrado), evitando a geração de um arquivo
@@ -136,6 +138,51 @@ final readonly class TributoDto
         $this->identificacaoTributo  = $identificacaoTributo;
         $this->referencia            = $referencia;
         $this->numeroAtribuidoEmpresa = $numeroAtribuidoEmpresa;
+
+        self::validarComposicaoDoValorTotal(
+            $this->valorPrincipal,
+            $this->valorJuros,
+            $this->valorMulta,
+            $this->valorTotal,
+        );
+    }
+
+    /**
+     * Garante que o valor total do DARF fecha com a soma de suas parcelas.
+     *
+     * O banco rejeita (ou debita valor divergente do informado) quando o campo
+     * de valor do pagamento não corresponde a principal + juros + multa. A
+     * comparação é feita em centavos (int), portanto é exata.
+     *
+     * @throws ValidacaoException
+     */
+    private static function validarComposicaoDoValorTotal(
+        int $valorPrincipal,
+        int $valorJuros,
+        int $valorMulta,
+        int $valorTotal,
+    ): void {
+        $soma = $valorPrincipal + $valorJuros + $valorMulta;
+
+        if ($soma === $valorTotal) {
+            return;
+        }
+
+        throw ValidacaoException::campo('valorTotal', sprintf(
+            'deve ser igual a valorPrincipal + valorJuros + valorMulta '
+            . '(%s + %s + %s = %s, informado %s)',
+            self::formatarReais($valorPrincipal),
+            self::formatarReais($valorJuros),
+            self::formatarReais($valorMulta),
+            self::formatarReais($soma),
+            self::formatarReais($valorTotal),
+        ));
+    }
+
+    /** Formata centavos como reais para uso nas mensagens de erro. */
+    private static function formatarReais(int $centavos): string
+    {
+        return number_format($centavos / 100, 2, ',', '.');
     }
 
     /**

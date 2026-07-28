@@ -74,6 +74,7 @@ Both factories throw `\InvalidArgumentException` for unknown banks.
 
 **Input — `Dtos\Remessa\TributoDto[]`** as `$dadosLotes` (DARF). The constructor takes **domain-natural types and validates/converts internally** (fails on the first error with `Exceptions\ValidacaoException`):
 - Money enters as **reais (`float`, e.g. `2500.50`)** → stored as **int cents** (`valorPrincipal, valorTotal, valorJuros, valorMulta`).
+- **`valorTotal` must equal `valorPrincipal + valorJuros + valorMulta`** — checked in int cents (exact, no float drift). A divergence throws `ValidacaoException` naming `valorTotal` and showing the parcels vs. the informed total.
 - Dates enter as **`DateTimeInterface`** → stored as `DDMMAAAA` strings (`periodoApuracao, dataVencimento, dataPagamento`).
 - `documento` (CPF/CNPJ, masked or not) → normalized digits in `cpf` + `tipoInscricao` (`Enums\TipoInscricao`) deduced by length via `ValueObjects\Documento`.
 - Plain strings: `contribuinte` (≤30), `codigoReceita` (≤4 digits), `identificacaoTributo` (2 digits, `02`=DARF), `referencia` (≤17), `numeroAtribuidoEmpresa` (≤20).

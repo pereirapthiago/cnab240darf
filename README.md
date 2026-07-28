@@ -49,6 +49,10 @@ $numeroArquivo = 1;
 // Tributos do lote. Valores em REAIS (float); datas como DateTimeInterface.
 // A conversão para centavos/DDMMAAAA e o tipo de inscrição (CPF/CNPJ) são
 // tratados internamente. Dados inválidos lançam ValidacaoException na construção.
+//
+// ATENÇÃO: valorTotal deve ser exatamente valorPrincipal + valorJuros + valorMulta.
+// Se não fechar, a construção falha com ValidacaoException (o banco rejeitaria o
+// pagamento ou debitaria valor divergente das parcelas informadas).
 $dadosLote = [
     new TributoDto(
         contribuinte: 'FULANO DE TAL',
@@ -57,7 +61,9 @@ $dadosLote = [
         dataVencimento: new DateTimeImmutable('2024-08-30'),
         dataPagamento: new DateTimeImmutable('2024-09-30'),
         valorPrincipal: 2500.50,                          // R$ 2.500,50
-        valorTotal: 2500.50,
+        valorJuros: 12.34,
+        valorMulta: 7.66,
+        valorTotal: 2520.50,                              // 2500,50 + 12,34 + 7,66
         codigoReceita: '0190',
         referencia: '01',
     ),

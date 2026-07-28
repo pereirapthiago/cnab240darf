@@ -106,6 +106,98 @@ class TributoDtoTest extends TestCase
         $this->tributo(['referencia' => str_repeat('1', 18)]);
     }
 
+    public function testAceitaValorTotalIgualAoPrincipalMaisJurosEMulta(): void
+    {
+        $t = $this->tributo([
+            'valorPrincipal' => 1000.00,
+            'valorJuros'     => 12.34,
+            'valorMulta'     => 7.66,
+            'valorTotal'     => 1020.00,
+        ]);
+
+        $this->assertSame(100000, $t->valorPrincipal);
+        $this->assertSame(1234, $t->valorJuros);
+        $this->assertSame(766, $t->valorMulta);
+        $this->assertSame(102000, $t->valorTotal);
+    }
+
+    public function testValorTotalDivergenteDaSomaLancaExcecao(): void
+    {
+        $this->expectException(ValidacaoException::class);
+        $this->expectExceptionMessage('valorTotal');
+        $this->tributo([
+            'valorPrincipal' => 1000.00,
+            'valorJuros'     => 12.34,
+            'valorMulta'     => 7.66,
+            'valorTotal'     => 1000.00, // esqueceu de somar juros e multa
+        ]);
+    }
+
+    public function testMensagemDeErroDetalhaAsParcelasEOTotalInformado(): void
+    {
+        $this->expectException(ValidacaoException::class);
+        $this->expectExceptionMessage('1.000,00 + 12,34 + 7,66 = 1.020,00, informado 1.000,00');
+        $this->tributo([
+            'valorPrincipal' => 1000.00,
+            'valorJuros'     => 12.34,
+            'valorMulta'     => 7.66,
+            'valorTotal'     => 1000.00,
+        ]);
+    }
+
+    public function testValorTotalMaiorQueASomaLancaExcecao(): void
+    {
+        $this->expectException(ValidacaoException::class);
+        $this->expectExceptionMessage('valorTotal');
+        $this->tributo(['valorPrincipal' => 1000.00, 'valorTotal' => 1000.01]);
+    }
+
+    public function testValidacaoDoTotalNaoSofreErroDeArredondamentoDeFloat(): void
+    {
+        // 0.1 + 0.2 !== 0.3 em float; a comparação em centavos deve aceitar.
+        $t = $this->tributo([
+            'valorPrincipal' => 0.1,
+            'valorJuros'     => 0.2,
+            'valorTotal'     => 0.3,
+        ]);
+
+        $this->assertSame(30, $t->valorTotal);
+    }
+
+    public function testFromArrayValidaComposicaoDoValorTotal(): void
+    {
+        $this->expectException(ValidacaoException::class);
+        $this->expectExceptionMessage('valorTotal');
+        TributoDto::fromArray([
+            'cpf'              => '11122233396',
+            'contribuinte'     => 'FULANO DE TAL',
+            'periodo_apuracao' => '30062024',
+            'data_vencimento'  => '30062024',
+            'data_pagamento'   => '30072024',
+            'valor_principal'  => 100000,
+            'valor_juros'      => 1234,
+            'valor_multa'      => 766,
+            'valor_total'      => 100000, // centavos, sem juros/multa somados
+        ]);
+    }
+
+    public function testFromArrayAceitaComposicaoCorretaEmCentavos(): void
+    {
+        $t = TributoDto::fromArray([
+            'cpf'              => '11122233396',
+            'contribuinte'     => 'FULANO DE TAL',
+            'periodo_apuracao' => '30062024',
+            'data_vencimento'  => '30062024',
+            'data_pagamento'   => '30072024',
+            'valor_principal'  => 100000,
+            'valor_juros'      => 1234,
+            'valor_multa'      => 766,
+            'valor_total'      => 102000,
+        ]);
+
+        $this->assertSame(102000, $t->valorTotal);
+    }
+
     public function testFromArrayMantemSemanticaLegadaEmCentavos(): void
     {
         $t = TributoDto::fromArray([
