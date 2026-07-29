@@ -42,7 +42,22 @@ abstract class RetornoReaderAbstract implements RemessaReaderInterface
             lote: $this->montarLote(),
             pagamentos: $this->montarPagamentos(),
             totais: $this->montarTotais(),
+            numeroArquivo: $this->numeroArquivo(),
         );
+    }
+
+    /**
+     * Número sequencial do arquivo (NSA), lido do header de arquivo.
+     *
+     * Devolve `null` por padrão porque o campo não é universal: a FEBRABAN o
+     * posiciona em 158-163, mas o layout SISPAG do Itaú usa essa faixa como
+     * zeros. Bancos que carregam o número sobrescrevem este método — inventar um
+     * valor onde o arquivo não tem seria pior que devolver nada, já que o
+     * consumidor usa o NSA para conferir a qual remessa o arquivo corresponde.
+     */
+    protected function numeroArquivo(): ?string
+    {
+        return null;
     }
 
     abstract protected function montarEmpresa(): EmpresaDto;

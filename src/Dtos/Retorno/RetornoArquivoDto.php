@@ -12,6 +12,11 @@ final readonly class RetornoArquivoDto implements JsonSerializable
 {
     /**
      * @param PagamentoDto[] $pagamentos
+     * @param string|null $numeroArquivo Número sequencial do arquivo (NSA), do
+     *   header de arquivo. É por ele que se sabe a qual remessa/lote o arquivo
+     *   corresponde. Vem com os zeros à esquerda do layout (ex.: `000042`).
+     *   `null` quando o layout do banco não carrega o campo — é o caso do Itaú,
+     *   cujas posições 158-166 são preenchidas com zeros.
      */
     public function __construct(
         public string $tipoArquivo,
@@ -19,6 +24,7 @@ final readonly class RetornoArquivoDto implements JsonSerializable
         public LoteDto $lote,
         public array $pagamentos,
         public TotaisDto $totais,
+        public ?string $numeroArquivo = null,
     ) {
     }
 
@@ -50,6 +56,7 @@ final readonly class RetornoArquivoDto implements JsonSerializable
     {
         return [
             'tipo_arquivo' => $this->tipoArquivo,
+            'numero_arquivo' => $this->numeroArquivo,
             'empresa'      => $this->empresa->toArray(),
             'lote'         => $this->lote->toArray(),
             'pagamentos'   => array_map(fn (PagamentoDto $p) => $p->toArray(), $this->pagamentos),

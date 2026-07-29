@@ -42,6 +42,19 @@ class BradescoRetornoReader extends RetornoReaderAbstract
         );
     }
 
+    /**
+     * O MULTIPAG carrega o NSA nas posições 158-163 do header de arquivo, no
+     * campo `numero_seq_arquivo` — é o número da remessa a que este retorno
+     * responde.
+     */
+    protected function numeroArquivo(): ?string
+    {
+        $header = $this->extrair($this->linhaPorTipo('0'), BradescoLayout::getHeaderArquivoLayout());
+        $numero = trim($header['numero_seq_arquivo'] ?? '');
+
+        return $numero !== '' ? $numero : null;
+    }
+
     protected function montarLote(): LoteDto
     {
         $hl = $this->extrair($this->linhaPorTipo('1'), BradescoLayout::getHeaderLoteLyout());
