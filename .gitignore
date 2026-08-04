@@ -47,8 +47,11 @@ nbproject/*
 yarn-debug.log
 yarn-error.log
 
-# Arquivos de retorno reais na raiz (dados sensiveis) — o fixture fake fica em exemplo/
-/*.ret
+# Arquivos de retorno (.ret) contem nome, CPF e valores de contribuintes reais.
+# Bloqueia em qualquer diretorio; so os fixtures sinteticos sao liberados.
+*.ret
+!exemplo/bradesco/retorno-exemplo.ret
+!exemplo/itau/retorno-exemplo.ret
 
 # Claude Code — configuracoes locais da maquina (nao versionar)
 .claude/settings.local.json
