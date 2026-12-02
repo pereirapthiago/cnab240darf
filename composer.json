@@ -1,6 +1,6 @@
 {
   "name": "pereirapthiago/cnab240",
-  "description": "Este projeto é um gerador de arquivos CNAB240 para pagamentos de DARF.",
+  "description": "Biblioteca PHP para pagamento de DARF via CNAB240: gera o arquivo de remessa e lê o retorno (Bradesco e Itaú).",
   "type": "library",
   "license": "GPL-3.0-or-later",
   "autoload": {
